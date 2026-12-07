@@ -64,9 +64,7 @@
     const button = element("button", "record-sleeve");
     palette(button, record);
     button.setAttribute("aria-label", "第 " + (i + 1) + " 张，" + category(record) + "，" + record.title);
-    const hanger = element("span", "hanger");
-    hanger.setAttribute("aria-hidden", "true");
-    button.append(hanger, face(record, i));
+    button.append(face(record, i));
     for (const side of ["left", "right"]) {
       const spine = element("span", "spine " + side);
       spine.setAttribute("aria-hidden", "true");
@@ -113,7 +111,7 @@
 
   let viewX = 8;
   let viewY = -10;
-  let viewDrag = null;
+  let viewTime = 0;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   function applyView() {
     stage.style.setProperty("--view-x", viewX + "deg");
@@ -125,26 +123,22 @@
     const width = stage.clientWidth;
     const size = sleeves[0].offsetWidth;
     if (!width || !size) return;
-    const rx = Math.min(width * .36, size * 2.2, Math.max(size * .6, (width - size * 1.05) / 2));
-    const ry = size * .17;
-    const railY = size * .04;
-    const baseDrop = size * .22;
+    const stepX = size * .58;
+    const stepY = size * .38;
+    const baseY = size * .12;
     const inertia = motionQuery.matches ? 0 : clamp((rotation - targetRotation) * 18, -5, 5);
     sleeves.forEach((button, i) => {
-      const angle = normalizeAngle((i - homeIndex) * stepAngle + rotation);
-      const depth = Math.cos(angle);
-      const side = Math.sin(angle);
-      const closeness = (depth + 1) / 2;
-      const hanger = Math.max(size * .08, baseDrop + depth * size * .08);
-      const x = side * rx;
-      const y = railY + depth * ry + hanger;
-      const z = depth * size * .85;
-      const scale = .55 + closeness * .45;
+      const d = normalizeAngle((i - homeIndex) * stepAngle + rotation) / stepAngle;
+      const closeness = clamp(1 - d * .12, .20, 1);
+      const x = d * stepX;
+      const floatY = motionQuery.matches ? 0 : Math.sin(rotation * 1.6 + i * .8) * 3;
+      const y = baseY - d * stepY + floatY;
+      const z = -d * size * .45;
+      const scale = clamp(1 - d * .09, .60, 1.12);
       const sway = motionQuery.matches ? 0 : Math.sin(rotation * 2.4 + i * .63) * .8 + inertia;
-      button.style.setProperty("--drop", hanger + "px");
-      button.style.zIndex = String(Math.round(closeness * 100));
-      button.style.opacity = String(.24 + closeness * .76);
-      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-side * 52}deg) rotateZ(${sway - side * 2.5}deg) scale(${scale})`;
+      button.style.zIndex = String(Math.round(100 - d * 8));
+      button.style.opacity = String(.22 + closeness * .78);
+      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-18 - d * 1.5}deg) rotateZ(${sway - 3}deg) scale(${scale})`;
       const isSelected = String(i === selected);
       if (button.dataset.selected !== isSelected) {
         button.dataset.selected = isSelected;
@@ -173,6 +167,10 @@
     }
     const dt = lastCarouselTime === null ? 0 : Math.min(.05, (now - lastCarouselTime) / 1000);
     lastCarouselTime = now;
+    viewTime += dt;
+    viewX = 8 + Math.sin(viewTime * .35) * 5;
+    viewY = -10 + Math.sin(viewTime * .22) * 12;
+    applyView();
     if (performance.now() > holdUntil && !drag) targetRotation += dt * .10;
     const easing = 1 - Math.exp(-dt * 8);
     rotation += (targetRotation - rotation) * easing;
@@ -207,32 +205,21 @@
     if (e.pointerType === "mouse") holdUntil = Infinity;
   });
   stage.addEventListener("pointerleave", e => {
-    if (e.pointerType === "mouse" && !drag && !viewDrag) foldHover();
+    if (e.pointerType === "mouse" && !drag) foldHover();
   });
   stage.addEventListener("focusin", () => { holdUntil = Infinity; });
   stage.addEventListener("focusout", foldHover);
-  window.addEventListener("blur", () => { drag = null; viewDrag = null; foldHover(); });
+  window.addEventListener("blur", () => { drag = null; foldHover(); });
   const interactionSurface = stage.closest(".hero");
   interactionSurface.addEventListener("pointerdown", e => {
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (e.button !== 0 || !e.isPrimary || !e.target.closest(".record-sleeve")) return;
     cancelHover();
     if (e.pointerType !== "mouse") lastHover = null;
     holdUntil = Infinity;
-    if (!e.target.closest(".record-sleeve")) {
-      viewDrag = { x: e.clientX, y: e.clientY, startX: viewX, startY: viewY };
-      stage.setPointerCapture(e.pointerId);
-      return;
-    }
     drag = { x: e.clientX, y: e.clientY, start: selected, moved: false, steps: 0, browsed: false };
   });
   interactionSurface.addEventListener("pointermove", e => {
     if (!e.isPrimary) return;
-    if (viewDrag) {
-      viewY = clamp(viewDrag.startY + (e.clientX - viewDrag.x) * .12, -38, 38);
-      viewX = clamp(viewDrag.startX - (e.clientY - viewDrag.y) * .10, -12, 32);
-      applyView();
-      return;
-    }
     if (!drag) {
       if (e.pointerType === "mouse") lastHover = { x: e.clientX, y: e.clientY };
       return;
@@ -251,12 +238,6 @@
     if (next !== selected) select(next);
   });
   function endDrag(e) {
-    if (viewDrag) {
-      viewDrag = null;
-      holdUntil = performance.now() + 1000;
-      queueCarousel();
-      return;
-    }
     if (drag?.moved) {
       const dx = e.clientX - drag.x;
       if (!drag.browsed && Math.abs(dx) > 24 && e.type === "pointerup") select(selected - Math.sign(dx));
@@ -269,12 +250,6 @@
   }
   stage.addEventListener("pointercancel", endDrag);
   window.addEventListener("pointerup", endDrag);
-  interactionSurface.addEventListener("dblclick", e => {
-    if (e.target.closest(".record-sleeve")) return;
-    viewX = 8;
-    viewY = -10;
-    applyView();
-  });
   let nextWheel = 0;
   stage.addEventListener("wheel", e => {
     if (!e.shiftKey && Math.abs(e.deltaX) < Math.max(4, Math.abs(e.deltaY))) return;
@@ -285,20 +260,6 @@
   }, { passive: false });
   function navigateRecords(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (["ArrowUp", "ArrowDown"].includes(event.key)) {
-      event.preventDefault();
-      event.stopPropagation();
-      viewX = clamp(viewX + (event.key === "ArrowUp" ? -4 : 4), -12, 32);
-      applyView();
-      return;
-    }
-    if (event.key === "Home") {
-      event.preventDefault();
-      viewX = 8;
-      viewY = -10;
-      applyView();
-      return;
-    }
     const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!step) return;
     event.preventDefault();
@@ -330,7 +291,6 @@
     get autoSpeed() { return .10; },
     get viewX() { return viewX; },
     get viewY() { return viewY; },
-    get viewDragging() { return viewDrag !== null; },
     get cardCount() { return n; }
   };
   queueCarousel();
