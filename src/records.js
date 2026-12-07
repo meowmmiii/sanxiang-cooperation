@@ -71,7 +71,9 @@
     const button = element("button", "record-sleeve");
     palette(button, record);
     button.setAttribute("aria-label", "第 " + (i + 1) + " 张，" + category(record) + "，" + record.title);
-    button.append(face(record, i));
+    const hanger = element("span", "hanger");
+    hanger.setAttribute("aria-hidden", "true");
+    button.append(hanger, face(record, i));
     for (const side of ["left", "right"]) {
       const spine = element("span", "spine " + side);
       spine.setAttribute("aria-hidden", "true");
@@ -93,102 +95,131 @@
     $("record-index").append(button);
     return button;
   });
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const stepAngle = Math.PI * 2 / n;
+  const normalizeAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+  let rotation = 0;
+  let targetRotation = 0;
+  let carouselFrame = 0;
+  let lastCarouselTime = null;
+  let stageInView = true;
+  let holdUntil = performance.now() + 1400;
+  let suppressClickUntil = 0;
+  let drag = null;
+
+  function updateMeta() {
+    const record = records[selected];
+    $("record-category").textContent = "SX—" + number(selected) + "  /  " + category(record);
+    $("record-title").textContent = record.title;
+  }
+
+  function targetFor(index, from = targetRotation) {
+    const desired = -(wrap(index) - homeIndex) * stepAngle;
+    return from + normalizeAngle(desired - from);
+  }
+
   function layout() {
     const width = stage.clientWidth;
     const size = sleeves[0].offsetWidth;
-    const spacing = Math.max(size * .126, (width * .52 - size * .50) / 7);
-    // Hover opens a jacket in the existing row. Other controls bring it to the center.
-    const slotOf = i => wrap(i - centerIndex + n / 2) - n / 2;
-    const openSlot = slotOf(selected);
-    const edge = Math.max(0, (width - size) / 2);
-    const slotX = openSlot * spacing;
-    const pointerX = lastHover ? lastHover.x - stage.getBoundingClientRect().left - width / 2 : slotX;
-    const halfFace = size * .46;
-    const anchoredX = Math.max(pointerX - halfFace, Math.min(pointerX + halfFace, slotX));
-    const openX = openSlot === 0 && selected === homeIndex ? 0 : Math.max(-edge, Math.min(edge, anchoredX));
-    const closedSpacing = Math.max(size * .126, width / (n + 1));
+    if (!width || !size) return;
+    const radiusX = Math.min(width * .40, size * 2.35, Math.max(0, (width - size * 1.1) / 2));
+    const radiusY = size * .16;
+    const railY = size * .08;
+    const baseDrop = size * .25;
+    const inertia = motionQuery.matches ? 0 : Math.max(-5, Math.min(5, (rotation - targetRotation) * 18));
     sleeves.forEach((button, i) => {
-      const slot = slotOf(i);
-      const d = folded ? slot : slot - openSlot;
-      const distance = Math.abs(d);
-      const sign = Math.sign(d);
-      const x = folded ? d * closedSpacing : openX + sign * (size * .50 + spacing * (distance - .5));
-      const y = Math.min(8, distance) ** 1.55 * -.85;
-      // When the row closes, the spine of the home record faces the viewer at its center.
-      const angle = folded && d === 0 ? -90 : -sign * (distance === 1 ? 70 : Math.min(85, 76 + distance * 1.2));
-      const wrapped = button.dataset.slot !== undefined && Math.abs(slot - Number(button.dataset.slot)) > n / 2;
-      const changedSide = angle * Number(button.dataset.angle) < 0;
-      // A closed sleeve changing sides must not rotate through a face-on pose.
-      button.style.transitionProperty = wrapped ? "none" : changedSide ? "translate" : "";
-      button.dataset.slot = String(slot);
-      button.dataset.angle = String(angle);
-      button.style.zIndex = String(20 - distance);
-      button.style.translate = x + "px " + y + "px";
-      button.style.transform = "perspective(2200px) rotateY(" + angle + "deg)";
-      button.setAttribute("aria-pressed", String(!folded && i === selected));
+      const angle = normalizeAngle((i - homeIndex) * stepAngle + rotation);
+      const depth = Math.cos(angle);
+      const side = Math.sin(angle);
+      const closeness = (depth + 1) / 2;
+      const hanger = Math.max(size * .08, baseDrop + depth * radiusY);
+      const x = side * radiusX;
+      const y = railY + hanger;
+      const z = depth * size * .72;
+      const scale = .50 + closeness * .50;
+      const sway = motionQuery.matches ? 0 : Math.sin(rotation * 2.4 + i * .63) * 1.15 + inertia;
+      button.style.setProperty("--drop", hanger + "px");
+      button.style.zIndex = String(Math.round(closeness * 100));
+      button.style.opacity = String(.26 + closeness * .74);
+      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-side * 48}deg) rotateZ(${sway - side * 2.5}deg) scale(${scale})`;
+      button.setAttribute("aria-pressed", String(i === selected));
       button.tabIndex = i === selected ? 0 : -1;
       ticks[i].setAttribute("aria-pressed", String(i === selected));
     });
   }
+
+  function syncFront() {
+    let front = homeIndex;
+    let nearest = Infinity;
+    for (let i = 0; i < n; i += 1) {
+      const distance = Math.abs(normalizeAngle((i - homeIndex) * stepAngle + rotation));
+      if (distance < nearest) { nearest = distance; front = i; }
+    }
+    if (front !== selected) { selected = front; updateMeta(); }
+  }
+
+  function runCarousel(now) {
+    carouselFrame = 0;
+    if (!stageInView || document.hidden || dialog.open || motionQuery.matches) {
+      lastCarouselTime = null;
+      return;
+    }
+    const dt = lastCarouselTime === null ? 0 : Math.min(.05, (now - lastCarouselTime) / 1000);
+    lastCarouselTime = now;
+    if (performance.now() > holdUntil && !drag) targetRotation += dt * .10;
+    const easing = 1 - Math.exp(-dt * 8);
+    rotation += (targetRotation - rotation) * easing;
+    syncFront();
+    layout();
+    carouselFrame = requestAnimationFrame(runCarousel);
+  }
+
+  function queueCarousel() {
+    if (!carouselFrame) carouselFrame = requestAnimationFrame(runCarousel);
+  }
+
   function select(i, center = i, hover = null) {
     cancelHover();
-    folded = false;
     lastHover = hover;
     selected = wrap(i);
-    centerIndex = wrap(center);
-    const record = records[selected];
-    $("record-category").textContent = "SX—" + number(selected) + "  /  " + category(record);
-    $("record-title").textContent = record.title;
+    targetRotation = targetFor(selected);
+    holdUntil = performance.now() + 1800;
+    updateMeta();
     layout();
+    queueCarousel();
   }
-  let suppressClickUntil = 0;
-  let drag = null;
+
   function foldHover() {
     cancelHover();
-    if (!lastHover) return;
     lastHover = null;
-    folded = true;
-    centerIndex = homeIndex;
-    layout();
+    holdUntil = performance.now() + 700;
+    queueCarousel();
   }
+
+  stage.addEventListener("pointerenter", e => {
+    if (e.pointerType === "mouse") holdUntil = Infinity;
+  });
   stage.addEventListener("pointerleave", e => {
     if (e.pointerType === "mouse" && !drag) foldHover();
   });
+  stage.addEventListener("focusin", () => { holdUntil = Infinity; });
+  stage.addEventListener("focusout", foldHover);
   window.addEventListener("blur", () => { drag = null; foldHover(); });
   stage.addEventListener("pointerdown", e => {
     if (e.button !== 0 || !e.isPrimary) return;
     cancelHover();
     if (e.pointerType !== "mouse") lastHover = null;
+    holdUntil = Infinity;
     drag = { x: e.clientX, y: e.clientY, start: selected, moved: false, steps: 0, browsed: false };
   });
   stage.addEventListener("pointermove", e => {
     if (!e.isPrimary) return;
     if (!drag) {
-      if (e.pointerType !== "mouse" || e.buttons || dialog.open || performance.now() < suppressClickUntil) return;
-      const sleeve = e.target.closest(".record-sleeve");
-      const index = sleeve ? sleeves.indexOf(sleeve) : -1;
-      if (index === selected && !folded) {
-        cancelHover();
-        lastHover = { x: e.clientX, y: e.clientY };
-        return;
-      }
-      if (hoverCandidate?.index === index) {
-        hoverCandidate.x = e.clientX;
-        hoverCandidate.y = e.clientY;
-        return;
-      }
-      cancelHover();
-      hoverCandidate = { index, x: e.clientX, y: e.clientY };
-      // Ignore sleeves and narrow gaps that the pointer only crosses in passing.
-      hoverTimer = setTimeout(() => {
-        const point = hoverCandidate;
-        if (index < 0) foldHover();
-        else select(index, centerIndex, point);
-      }, index < 0 ? 95 : 55);
+      if (e.pointerType === "mouse") lastHover = { x: e.clientX, y: e.clientY };
       return;
     }
     const dx = e.clientX - drag.x;
-    if (!drag.moved && Math.abs(e.clientY - drag.y) > Math.abs(dx) + 6) { drag = null; return; }
+    if (!drag.moved && Math.abs(e.clientY - drag.y) > Math.abs(dx) + 6) { drag = null; holdUntil = performance.now() + 500; return; }
     if (!drag.moved && Math.abs(dx) < 14) return;
     lastHover = null;
     drag.moved = true;
@@ -207,7 +238,9 @@
       suppressClickUntil = performance.now() + 320;
     }
     drag = null;
+    holdUntil = performance.now() + 1800;
     if (e.pointerType === "mouse" && !stage.contains(e.target)) foldHover();
+    queueCarousel();
   }
   stage.addEventListener("pointercancel", endDrag);
   window.addEventListener("pointerup", endDrag);
@@ -234,6 +267,24 @@
   $("record-prev").onclick = () => select(selected - 1);
   $("record-next").onclick = () => select(selected + 1);
   $("record-open").onclick = () => openDetail(selected, $("record-open"));
+  new IntersectionObserver(([entry]) => {
+    stageInView = entry.isIntersecting;
+    queueCarousel();
+  }).observe(stage);
+  document.addEventListener("visibilitychange", queueCarousel);
+  motionQuery.addEventListener("change", () => {
+    targetRotation = rotation = targetFor(selected, rotation);
+    layout();
+    queueCarousel();
+  });
+  window.__recordMotion = {
+    get rotation() { return rotation; },
+    get targetRotation() { return targetRotation; },
+    get selected() { return selected; },
+    get running() { return carouselFrame !== 0; },
+    get autoSpeed() { return .10; }
+  };
+  queueCarousel();
 
   const gallery = $("gallery-window");
   const galleryCards = records.map((record, i) => {
@@ -422,6 +473,7 @@
     const target = lastOpener?.classList.contains("record-sleeve") ? sleeves[selected] : lastOpener;
     target?.focus({ preventScroll: true });
     queueGallery();
+    queueCarousel();
   });
   dialog.addEventListener("keydown", e => {
     e.stopPropagation();
