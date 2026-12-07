@@ -1,0 +1,11 @@
+{
+  "name": "sanxiang-cooperation-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "三向合作 OPC 专项赋能活动静态展示网站",
+  "scripts": {
+    "build": "node build.cjs",
+    "predev": "node build.cjs",
+    "dev": "node dev-server.cjs"
+  }
+}
