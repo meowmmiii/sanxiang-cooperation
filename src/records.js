@@ -1,19 +1,12 @@
 (() => {
   const records = [
     { id: "home", title: "发现课程", series: "三向合作", label: "COURSE DISCOVERY", ink: "#f8f1d9", color: "#263faf", accent: "#d4ed99", description: "从学生首页浏览课程和培训机构，找到想进一步了解的学习方向。" },
-    { id: "eye", title: "凝视", color: "#708798", accent: "#e9f2ef", ink: "#15272c" },
     { id: "study", title: "我的学习", series: "三向合作", label: "STUDY JOURNAL", color: "#efba59", ink: "#32240f", accent: "#89521b", description: "学生在学习页找到所在班级，查看学习安排和课程资料。" },
-    { id: "lilies", title: "蓝百合", color: "#6b86b6", ink: "#fff5de", accent: "#c9d9ef" },
     { id: "faculty", title: "名师团队", series: "三向合作", label: "FACULTY", color: "#792c36", ink: "#fbecdb", accent: "#e5a3ae", description: "从教师列表了解各位教师的教学方向，在选课前认识授课人。" },
-    { id: "maple", title: "水中秋色", color: "#aa5123", ink: "#fff2d9", accent: "#eaa34c" },
     { id: "euroya", title: "精选课程", series: "欧珞雅", label: "COURSE SELECTION", color: "#b5c3a1", ink: "#223628", accent: "#426c51", description: "欧珞雅的课程首页，将精品课程、服务内容和价格放在一起展示。" },
-    { id: "night", title: "夜樱", color: "#303584", ink: "#f2efd9", accent: "#99a8e3" },
     { id: "courses", title: "课程分类", series: "欧珞雅", label: "COURSE CATALOGUE", color: "#e9a399", ink: "#442326", accent: "#964747", description: "在课程目录中按类别查看项目，比较课程内容并进入详情。" },
-    { id: "branches", title: "枝间晴空", color: "#568499", ink: "#fff6da", accent: "#a5d5dd" },
     { id: "mentors", title: "名师展示", series: "欧珞雅", label: "MEET THE MENTORS", color: "#ede4c7", ink: "#35392c", accent: "#97a280", description: "通过图文卡片了解教师的专业方向和个人介绍。" },
-    { id: "reflection", title: "绿意倒影", color: "#606747", ink: "#f7eecf", accent: "#c5d1ad" },
     { id: "ziran", title: "紫然首页", series: "紫然", label: "BEAUTY PROGRAMMES", color: "#bda2be", ink: "#36233c", accent: "#774679", description: "紫然小程序的课程入口，展示美容护理、形象设计等培训方向。" },
-    { id: "garden", title: "庭院花影", color: "#b6bc87", ink: "#303a27", accent: "#526444" },
     { id: "huxiaopao", title: "狐小跑", series: "狐小跑", label: "HUXIAOPAO", color: "#eea33a", ink: "#302817", accent: "#a9461d", description: "以骑车小狐狸作为首页主视觉，用户可以从这里下单或联系客户服务。" },
     { id: "welcome", title: "身份选择", series: "三向合作", label: "WELCOME", color: "#6e888a", ink: "#ffffeb", accent: "#c8ddc7", description: "进入三向合作时，学员、机构和企业从同一个欢迎页选择各自入口。" }
   ];
@@ -118,33 +111,47 @@
     return from + normalizeAngle(desired - from);
   }
 
+  let viewX = 8;
+  let viewY = -10;
+  let viewDrag = null;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  function applyView() {
+    stage.style.setProperty("--view-x", viewX + "deg");
+    stage.style.setProperty("--view-y", viewY + "deg");
+  }
+  applyView();
+
   function layout() {
     const width = stage.clientWidth;
     const size = sleeves[0].offsetWidth;
     if (!width || !size) return;
-    const radiusX = Math.min(width * .40, size * 2.35, Math.max(0, (width - size * 1.1) / 2));
-    const radiusY = size * .16;
-    const railY = size * .08;
-    const baseDrop = size * .25;
-    const inertia = motionQuery.matches ? 0 : Math.max(-5, Math.min(5, (rotation - targetRotation) * 18));
+    const rx = Math.min(width * .36, size * 2.2, Math.max(size * .6, (width - size * 1.05) / 2));
+    const ry = size * .17;
+    const railY = size * .04;
+    const baseDrop = size * .22;
+    const inertia = motionQuery.matches ? 0 : clamp((rotation - targetRotation) * 18, -5, 5);
     sleeves.forEach((button, i) => {
       const angle = normalizeAngle((i - homeIndex) * stepAngle + rotation);
       const depth = Math.cos(angle);
       const side = Math.sin(angle);
       const closeness = (depth + 1) / 2;
-      const hanger = Math.max(size * .08, baseDrop + depth * radiusY);
-      const x = side * radiusX;
-      const y = railY + hanger;
-      const z = depth * size * .72;
-      const scale = .50 + closeness * .50;
-      const sway = motionQuery.matches ? 0 : Math.sin(rotation * 2.4 + i * .63) * 1.15 + inertia;
+      const hanger = Math.max(size * .08, baseDrop + depth * size * .08);
+      const x = side * rx;
+      const y = railY + depth * ry + hanger;
+      const z = depth * size * .85;
+      const scale = .55 + closeness * .45;
+      const sway = motionQuery.matches ? 0 : Math.sin(rotation * 2.4 + i * .63) * .8 + inertia;
       button.style.setProperty("--drop", hanger + "px");
       button.style.zIndex = String(Math.round(closeness * 100));
-      button.style.opacity = String(.26 + closeness * .74);
-      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-side * 48}deg) rotateZ(${sway - side * 2.5}deg) scale(${scale})`;
-      button.setAttribute("aria-pressed", String(i === selected));
-      button.tabIndex = i === selected ? 0 : -1;
-      ticks[i].setAttribute("aria-pressed", String(i === selected));
+      button.style.opacity = String(.24 + closeness * .76);
+      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-side * 52}deg) rotateZ(${sway - side * 2.5}deg) scale(${scale})`;
+      const isSelected = String(i === selected);
+      if (button.dataset.selected !== isSelected) {
+        button.dataset.selected = isSelected;
+        button.setAttribute("aria-pressed", isSelected);
+        button.tabIndex = i === selected ? 0 : -1;
+        ticks[i].setAttribute("aria-pressed", isSelected);
+      }
     });
   }
 
@@ -200,20 +207,32 @@
     if (e.pointerType === "mouse") holdUntil = Infinity;
   });
   stage.addEventListener("pointerleave", e => {
-    if (e.pointerType === "mouse" && !drag) foldHover();
+    if (e.pointerType === "mouse" && !drag && !viewDrag) foldHover();
   });
   stage.addEventListener("focusin", () => { holdUntil = Infinity; });
   stage.addEventListener("focusout", foldHover);
-  window.addEventListener("blur", () => { drag = null; foldHover(); });
-  stage.addEventListener("pointerdown", e => {
+  window.addEventListener("blur", () => { drag = null; viewDrag = null; foldHover(); });
+  const interactionSurface = stage.closest(".hero");
+  interactionSurface.addEventListener("pointerdown", e => {
     if (e.button !== 0 || !e.isPrimary) return;
     cancelHover();
     if (e.pointerType !== "mouse") lastHover = null;
     holdUntil = Infinity;
+    if (!e.target.closest(".record-sleeve")) {
+      viewDrag = { x: e.clientX, y: e.clientY, startX: viewX, startY: viewY };
+      stage.setPointerCapture(e.pointerId);
+      return;
+    }
     drag = { x: e.clientX, y: e.clientY, start: selected, moved: false, steps: 0, browsed: false };
   });
-  stage.addEventListener("pointermove", e => {
+  interactionSurface.addEventListener("pointermove", e => {
     if (!e.isPrimary) return;
+    if (viewDrag) {
+      viewY = clamp(viewDrag.startY + (e.clientX - viewDrag.x) * .12, -38, 38);
+      viewX = clamp(viewDrag.startX - (e.clientY - viewDrag.y) * .10, -12, 32);
+      applyView();
+      return;
+    }
     if (!drag) {
       if (e.pointerType === "mouse") lastHover = { x: e.clientX, y: e.clientY };
       return;
@@ -232,6 +251,12 @@
     if (next !== selected) select(next);
   });
   function endDrag(e) {
+    if (viewDrag) {
+      viewDrag = null;
+      holdUntil = performance.now() + 1000;
+      queueCarousel();
+      return;
+    }
     if (drag?.moved) {
       const dx = e.clientX - drag.x;
       if (!drag.browsed && Math.abs(dx) > 24 && e.type === "pointerup") select(selected - Math.sign(dx));
@@ -244,6 +269,12 @@
   }
   stage.addEventListener("pointercancel", endDrag);
   window.addEventListener("pointerup", endDrag);
+  interactionSurface.addEventListener("dblclick", e => {
+    if (e.target.closest(".record-sleeve")) return;
+    viewX = 8;
+    viewY = -10;
+    applyView();
+  });
   let nextWheel = 0;
   stage.addEventListener("wheel", e => {
     if (!e.shiftKey && Math.abs(e.deltaX) < Math.max(4, Math.abs(e.deltaY))) return;
@@ -254,6 +285,20 @@
   }, { passive: false });
   function navigateRecords(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (["ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      viewX = clamp(viewX + (event.key === "ArrowUp" ? -4 : 4), -12, 32);
+      applyView();
+      return;
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      viewX = 8;
+      viewY = -10;
+      applyView();
+      return;
+    }
     const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
     if (!step) return;
     event.preventDefault();
@@ -282,7 +327,11 @@
     get targetRotation() { return targetRotation; },
     get selected() { return selected; },
     get running() { return carouselFrame !== 0; },
-    get autoSpeed() { return .10; }
+    get autoSpeed() { return .10; },
+    get viewX() { return viewX; },
+    get viewY() { return viewY; },
+    get viewDragging() { return viewDrag !== null; },
+    get cardCount() { return n; }
   };
   queueCarousel();
 

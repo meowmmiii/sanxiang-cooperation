@@ -19,7 +19,6 @@ const sections = {
   MEDIA: "window.projectScreens=" + JSON.stringify(images("screens")) + ";\nwindow.recordImages=" + JSON.stringify(images("covers")) + ";",
   RECORDS: read("records.js"),
   INTERACTION: read("interaction.js"),
-  SHORE: read("shore.js"),
 };
 
 const html = read("page.html")

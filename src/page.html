@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f5f4ed">
   <meta name="description" content="三向合作 OPC 专项赋能活动展示。探索学员、培训机构和企业如何共同完成职业技能培养。">
   <title>三向合作 · OPC 专项赋能活动</title>
+  <link rel="icon" href="media/seals.png" type="image/png">
   <style>/* STYLE */</style>
 </head>
 <body>
@@ -15,16 +16,12 @@
     <nav class="mainnav" aria-label="主要章节"><a href="#overview">项目概览</a><a href="#platform">平台体验</a><a href="#business">商业模式</a><a href="#partners">合作伙伴</a></nav>
   </div></header>
   <main>
-    <section class="scene hero" id="overview" data-title="项目概览" aria-labelledby="hero-title">
-      <canvas class="shore-background" aria-hidden="true"></canvas>
-      <div class="wrap exhibit-head">
-        <div><div class="event"><i></i>OPC 专项赋能活动</div><h1 id="hero-title">让技能，遇见机会。</h1></div>
-      </div>
-      <div id="record-stage" class="record-stage" role="region" aria-label="唱片架，使用左右方向键切换封面" tabindex="0">
+    <section class="scene hero" id="overview" data-title="项目概览" aria-label="圆形悬挂唱片传送带">
+      <div id="record-stage" class="record-stage" role="region" aria-label="圆形悬挂唱片传送带，拖动空白处调整视角，拖动卡片切换，使用左右方向键选择" tabindex="0">
         <div class="platter" aria-hidden="true"><div class="platter-top"></div><div class="platter-rim"></div></div>
         <div id="record-shelf" class="record-shelf"></div>
       </div>
-      <div class="wrap player">
+      <div class="wrap player" hidden>
         <div class="transport">
           <button class="round-arrow" id="record-prev" aria-label="上一张唱片">←</button>
           <div class="selection" aria-live="polite" aria-atomic="true"><small id="record-category"></small><button id="record-open" title="打开当前封套"><span id="record-title"></span><i aria-hidden="true">↗</i></button></div>
@@ -36,7 +33,7 @@
     <section class="scene light" id="market" data-title="目标市场" aria-labelledby="market-title"><div class="wrap panel">
       <div class="eyebrow"><i></i>目标市场 <span>/ MARKET</span></div>
       <div class="section-head"><h2 id="market-title">从上海的技能培训切入。</h2><p>以美业服务与中医康养为切入方向，同一家门店的用人需求，在三方眼里是三个不同的问题。</p></div>
-      <div class="gallery-window" id="gallery-window" role="group" aria-label="小程序与摄影封面画廊，选择封面查看原图"><div id="gallery-rail"></div></div>
+      <div class="gallery-window" id="gallery-window" role="group" aria-label="小程序封面画廊，选择封面查看原图"><div id="gallery-rail"></div></div>
       <div class="market-grid">
         <article class="role violet"><div class="role-art symbol-learner" aria-hidden="true"><i></i><i></i><i></i></div><span class="role-who">学员</span><h3>这门课，学了能做什么？</h3><p>选课时想一起看到师资、教学内容和往届评价。报名后，也想知道自己学到了哪一步。</p></article>
         <article class="role blue"><div class="role-art symbol-school" aria-hidden="true"><i></i><i></i><i></i></div><span class="role-who">培训机构</span><h3>怎样知道企业需要教什么？</h3><p>招生、教学和企业对接常常分开处理。机构需要把门店提出的技能要求落到具体课程和班级。</p></article>
@@ -95,5 +92,5 @@
     <div class="detail-controls"><button id="file-record">收进纸套并放入唱片堆</button><button class="round-arrow" id="detail-prev" aria-label="上一张封套">←</button><button class="round-arrow" id="detail-next" aria-label="下一张封套">→</button></div>
     <div id="detail-original" hidden><button id="original-close">收起原图 ×</button><img alt=""></div>
   </dialog>
-  <script>/* MEDIA */</script><script>/* RECORDS */</script><script>/* INTERACTION */</script><script>/* SHORE */</script>
+  <script>/* MEDIA */</script><script>/* RECORDS */</script><script>/* INTERACTION */</script>
 </body></html>
