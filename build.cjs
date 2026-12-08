@@ -16,7 +16,7 @@ function images(folder) {
 
 const sections = {
   STYLE: read("site.css"),
-  MEDIA: "window.projectScreens=" + JSON.stringify(images("screens")) + ";\nwindow.recordImages=" + JSON.stringify(images("covers")) + ";",
+  MEDIA: "window.projectScreens=" + JSON.stringify(images("screens")) + ";\nwindow.recordImages=" + JSON.stringify(images("covers")) + ";\nwindow.recordArtwork=" + JSON.stringify(images("artwork")) + ";",
   RECORDS: read("records.js"),
   INTERACTION: read("interaction.js"),
 };

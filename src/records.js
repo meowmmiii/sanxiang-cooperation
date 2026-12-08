@@ -20,16 +20,11 @@
   const category = record => record.series || "影像插页";
   const homeIndex = records.findIndex(record => record.id === "home");
   let selected = homeIndex;
-  let centerIndex = homeIndex;
-  let folded = false;
-  let lastHover = null;
+  let detailIndex = homeIndex;
   let lastOpener = null;
-  let hoverTimer = 0;
-  let hoverCandidate = null;
-  function cancelHover() {
-    clearTimeout(hoverTimer);
-    hoverCandidate = null;
-  }
+  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  const hero = stage.closest("section");
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
   function element(tag, className, value) {
     const result = document.createElement(tag);
@@ -61,239 +56,168 @@
     return cover;
   }
   const sleeves = records.map((record, i) => {
-    const button = element("button", "record-sleeve");
-    palette(button, record);
-    button.setAttribute("aria-label", "第 " + (i + 1) + " 张，" + category(record) + "，" + record.title);
-    button.append(face(record, i));
-    for (const side of ["left", "right"]) {
-      const spine = element("span", "spine " + side);
-      spine.setAttribute("aria-hidden", "true");
-      spine.append(element("b", "", record.title), element("small", "", "SX " + number(i)));
-      button.append(spine);
-    }
+    const button = element("button", "glass-tile");
+    button.type = "button";
+    button.style.setProperty("--layer", n - i);
+    button.setAttribute("aria-label", record.series + "，" + record.title + "，查看项目");
+    const frame = element("span", "glass-frame");
+    const print = element("span", "glass-print");
+    const art = element("img", "glass-art");
+    art.src = window.recordArtwork[record.id];
+    art.alt = "";
+    art.draggable = false;
+    const title = element("b", "glass-title", record.title);
+    print.append(art, element("small", "glass-imprint", record.series), title);
+    frame.append(print);
+    button.append(frame);
     button.addEventListener("click", () => {
-      if (performance.now() < suppressClickUntil) return;
-      if (i === selected || i === homeIndex) openDetail(i, button);
-      else select(i);
+      if (performance.now() >= suppressClickUntil) openDetail(i, button);
     });
     $("record-shelf").append(button);
     return button;
   });
-  const ticks = records.map((record, i) => {
-    const button = element("button", "record-tick", number(i));
-    button.setAttribute("aria-label", "选择 " + record.title);
-    button.addEventListener("click", () => select(i));
-    $("record-index").append(button);
-    return button;
-  });
-  const motionQuery = matchMedia("(prefers-reduced-motion: reduce)");
-  const stepAngle = Math.PI * 2 / n;
-  const normalizeAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
-  let rotation = 0;
-  let targetRotation = 0;
-  let carouselFrame = 0;
-  let lastCarouselTime = null;
-  let stageInView = true;
-  let holdUntil = performance.now() + 1400;
-  let suppressClickUntil = 0;
-  let drag = null;
 
-  function updateMeta() {
-    const record = records[selected];
-    $("record-category").textContent = "SX—" + number(selected) + "  /  " + category(record);
-    $("record-title").textContent = record.title;
-  }
+  let introStart = null;
+  let spread = motionQuery.matches || location.hash || scrollY > 4 ? 1 : 0;
+  let frameId = 0, stageWidth = 0, stageHeight = 0, tileSize = 0, scrollRange = 0;
+  let heroTop = 0, hovered = null, drag = null, suppressClickUntil = 0;
 
-  function targetFor(index, from = targetRotation) {
-    const desired = -(wrap(index) - homeIndex) * stepAngle;
-    return from + normalizeAngle(desired - from);
+  function updateSelection(index) {
+    selected = index;
+    $("record-count").textContent = number(index) + " / " + number(n - 1);
+    $("record-prev").disabled = index === 0;
+    $("record-next").disabled = index === n - 1;
+    sleeves.forEach((button, i) => { button.tabIndex = i === index ? 0 : -1; });
   }
-
-  let viewX = 8;
-  let viewY = -10;
-  let viewTime = 0;
-  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-  function applyView() {
-    stage.style.setProperty("--view-x", viewX + "deg");
-    stage.style.setProperty("--view-y", viewY + "deg");
-  }
-  applyView();
 
   function layout() {
-    const width = stage.clientWidth;
-    const size = sleeves[0].offsetWidth;
-    if (!width || !size) return;
-    const stepX = size * .58;
-    const stepY = size * .38;
-    const baseY = size * .12;
-    const inertia = motionQuery.matches ? 0 : clamp((rotation - targetRotation) * 18, -5, 5);
+    stageWidth = stage.clientWidth;
+    stageHeight = stage.clientHeight;
+    tileSize = sleeves[0].offsetWidth;
+    heroTop = scrollY + hero.getBoundingClientRect().top;
+    scrollRange = Math.max(1, hero.offsetHeight - stageHeight);
+    queueDraw();
+  }
+
+  function draw(now) {
+    frameId = 0;
+    if (!stageWidth || dialog.open) return;
+    const position = clamp((scrollY - heroTop) / scrollRange, 0, 1) * (n - 1);
+    const index = Math.round(position);
+    if (index !== selected) updateSelection(index);
+    if (spread < 1) {
+      if (introStart === null) introStart = now;
+      const t = clamp((now - introStart - 190) / 1000, 0, 1);
+      spread = position > .015 || motionQuery.matches ? 1 : 1 - (1 - t) ** 3;
+    }
+    const stepX = tileSize * .37, stepY = tileSize * .157;
+    const originX = stageWidth * (.50 - .095 * spread);
+    const originY = stageHeight * (.53 + .072 * spread);
     sleeves.forEach((button, i) => {
-      const d = normalizeAngle((i - homeIndex) * stepAngle + rotation) / stepAngle;
-      const closeness = clamp(1 - d * .12, .20, 1);
-      const x = d * stepX;
-      const floatY = motionQuery.matches ? 0 : Math.sin(rotation * 1.6 + i * .8) * 3;
-      const y = baseY - d * stepY + floatY;
-      const z = -d * size * .45;
-      const scale = clamp(1 - d * .09, .60, 1.12);
-      const sway = motionQuery.matches ? 0 : Math.sin(rotation * 2.4 + i * .63) * .8 + inertia;
-      button.style.zIndex = String(Math.round(100 - d * 8));
-      button.style.opacity = String(.22 + closeness * .78);
-      button.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateY(${-18 - d * 1.5}deg) rotateZ(${sway - 3}deg) scale(${scale})`;
-      const isSelected = String(i === selected);
-      if (button.dataset.selected !== isSelected) {
-        button.dataset.selected = isSelected;
-        button.setAttribute("aria-pressed", isSelected);
-        button.tabIndex = i === selected ? 0 : -1;
-        ticks[i].setAttribute("aria-pressed", isSelected);
-      }
+      const d = (i - position) * spread;
+      const x = originX + d * stepX - tileSize / 2;
+      const y = originY - d * stepY - tileSize / 2;
+      const scale = 1 - clamp(d * .012, -.07, .09);
+      button.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) +
+        'px,0) skewY(' + (11 * spread) + 'deg) scale(' + (scale * (1 - .13 * spread)) + ',' + scale + ')';
     });
+    if (spread < 1) queueDraw();
   }
 
-  function syncFront() {
-    let front = homeIndex;
-    let nearest = Infinity;
-    for (let i = 0; i < n; i += 1) {
-      const distance = Math.abs(normalizeAngle((i - homeIndex) * stepAngle + rotation));
-      if (distance < nearest) { nearest = distance; front = i; }
-    }
-    if (front !== selected) { selected = front; updateMeta(); }
+  function queueDraw() {
+    if (!frameId) frameId = requestAnimationFrame(draw);
   }
 
-  function runCarousel(now) {
-    carouselFrame = 0;
-    if (!stageInView || document.hidden || dialog.open || motionQuery.matches) {
-      lastCarouselTime = null;
+  function clearHover() {
+    if (!hovered) return;
+    hovered.classList.remove("is-pulled");
+    hovered.style.removeProperty("--follow-x");
+    hovered.style.removeProperty("--follow-y");
+    hovered = null;
+  }
+
+  function goToCover(index, focus = false) {
+    const next = clamp(index, 0, n - 1);
+    spread = 1;
+    clearHover();
+    window.scrollTo({top: heroTop + next / (n - 1) * scrollRange,
+      behavior: motionQuery.matches || focus ? "instant" : "smooth"});
+    if (focus) sleeves[next].focus({preventScroll:true});
+    queueDraw();
+  }
+
+  $("record-prev").onclick = () => goToCover(selected - 1);
+  $("record-next").onclick = () => goToCover(selected + 1);
+  stage.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Enter" && e.target === stage) {
+      openDetail(selected, stage);
       return;
     }
-    const dt = lastCarouselTime === null ? 0 : Math.min(.05, (now - lastCarouselTime) / 1000);
-    lastCarouselTime = now;
-    viewTime += dt;
-    viewX = 8 + Math.sin(viewTime * .35) * 5;
-    viewY = -10 + Math.sin(viewTime * .22) * 12;
-    applyView();
-    if (performance.now() > holdUntil && !drag) targetRotation += dt * .10;
-    const easing = 1 - Math.exp(-dt * 8);
-    rotation += (targetRotation - rotation) * easing;
-    syncFront();
-    layout();
-    carouselFrame = requestAnimationFrame(runCarousel);
-  }
-
-  function queueCarousel() {
-    if (!carouselFrame) carouselFrame = requestAnimationFrame(runCarousel);
-  }
-
-  function select(i, center = i, hover = null) {
-    cancelHover();
-    lastHover = hover;
-    selected = wrap(i);
-    targetRotation = targetFor(selected);
-    holdUntil = performance.now() + 1800;
-    updateMeta();
-    layout();
-    queueCarousel();
-  }
-
-  function foldHover() {
-    cancelHover();
-    lastHover = null;
-    holdUntil = performance.now() + 700;
-    queueCarousel();
-  }
-
-  stage.addEventListener("pointerenter", e => {
-    if (e.pointerType === "mouse") holdUntil = Infinity;
-  });
-  stage.addEventListener("pointerleave", e => {
-    if (e.pointerType === "mouse" && !drag) foldHover();
-  });
-  stage.addEventListener("focusin", () => { holdUntil = Infinity; });
-  stage.addEventListener("focusout", foldHover);
-  window.addEventListener("blur", () => { drag = null; foldHover(); });
-  const interactionSurface = stage.closest(".hero");
-  interactionSurface.addEventListener("pointerdown", e => {
-    if (e.button !== 0 || !e.isPrimary || !e.target.closest(".record-sleeve")) return;
-    cancelHover();
-    if (e.pointerType !== "mouse") lastHover = null;
-    holdUntil = Infinity;
-    drag = { x: e.clientX, y: e.clientY, start: selected, moved: false, steps: 0, browsed: false };
-  });
-  interactionSurface.addEventListener("pointermove", e => {
-    if (!e.isPrimary) return;
-    if (!drag) {
-      if (e.pointerType === "mouse") lastHover = { x: e.clientX, y: e.clientY };
-      return;
-    }
-    const dx = e.clientX - drag.x;
-    if (!drag.moved && Math.abs(e.clientY - drag.y) > Math.abs(dx) + 6) { drag = null; holdUntil = performance.now() + 500; return; }
-    if (!drag.moved && Math.abs(dx) < 14) return;
-    lastHover = null;
-    drag.moved = true;
-    stage.setPointerCapture(e.pointerId);
-    const travel = dx / Math.max(43, stage.clientWidth * .057);
-    if (Math.abs(travel - drag.steps) < .62) return;
-    drag.steps = Math.round(travel);
-    drag.browsed = true;
-    const next = wrap(drag.start - drag.steps);
-    if (next !== selected) select(next);
-  });
-  function endDrag(e) {
-    if (drag?.moved) {
-      const dx = e.clientX - drag.x;
-      if (!drag.browsed && Math.abs(dx) > 24 && e.type === "pointerup") select(selected - Math.sign(dx));
-      suppressClickUntil = performance.now() + 320;
-    }
-    drag = null;
-    holdUntil = performance.now() + 1800;
-    if (e.pointerType === "mouse" && !stage.contains(e.target)) foldHover();
-    queueCarousel();
-  }
-  stage.addEventListener("pointercancel", endDrag);
-  window.addEventListener("pointerup", endDrag);
-  let nextWheel = 0;
-  stage.addEventListener("wheel", e => {
-    if (!e.shiftKey && Math.abs(e.deltaX) < Math.max(4, Math.abs(e.deltaY))) return;
+    if (!["ArrowRight","ArrowLeft","Home","End"].includes(e.key)) return;
     e.preventDefault();
-    if (performance.now() < nextWheel) return;
-    nextWheel = performance.now() + 250;
-    select(selected + Math.sign(e.deltaX || e.deltaY));
-  }, { passive: false });
-  function navigateRecords(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const step = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const insideCover = document.activeElement?.classList.contains("record-sleeve");
-    select(selected + step);
-    if (insideCover) sleeves[selected].focus({ preventScroll: true });
-  }
-  stage.addEventListener("keydown", navigateRecords);
-  document.querySelector(".player").addEventListener("keydown", navigateRecords);
-  $("record-prev").onclick = () => select(selected - 1);
-  $("record-next").onclick = () => select(selected + 1);
-  $("record-open").onclick = () => openDetail(selected, $("record-open"));
-  new IntersectionObserver(([entry]) => {
-    stageInView = entry.isIntersecting;
-    queueCarousel();
-  }).observe(stage);
-  document.addEventListener("visibilitychange", queueCarousel);
-  motionQuery.addEventListener("change", () => {
-    targetRotation = rotation = targetFor(selected, rotation);
-    layout();
-    queueCarousel();
+    e.stopPropagation();
+    const next = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : selected + (e.key === "ArrowLeft" ? -1 : 1);
+    goToCover(next, e.target.classList.contains("glass-tile"));
   });
-  window.__recordMotion = {
-    get rotation() { return rotation; },
-    get targetRotation() { return targetRotation; },
-    get selected() { return selected; },
-    get running() { return carouselFrame !== 0; },
-    get autoSpeed() { return .10; },
-    get viewX() { return viewX; },
-    get viewY() { return viewY; },
-    get cardCount() { return n; }
-  };
-  queueCarousel();
+
+  stage.addEventListener("pointermove", e => {
+    if (!e.isPrimary) return;
+    if (drag && e.pointerId === drag.id) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dy) > Math.abs(dx) + 6) { drag = null; return; }
+      if (!drag.moved && Math.abs(dx) <= 9) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        stage.setPointerCapture(e.pointerId);
+        clearHover();
+      }
+      window.scrollTo({top:clamp(drag.scroll - dx * scrollRange / ((n-1) * tileSize * .37),heroTop,heroTop+scrollRange), behavior:"instant"});
+      return;
+    }
+    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    const button = e.target.closest(".glass-tile");
+    if (button !== hovered) {
+      clearHover();
+      if (!button) return;
+      hovered = button;
+      hovered.classList.add("is-pulled");
+    }
+    if (!hovered) return;
+    const rect = hovered.getBoundingClientRect();
+    const rx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const ry = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    hovered.style.setProperty("--follow-x", ((rx - .5) * tileSize * .12).toFixed(1) + "px");
+    hovered.style.setProperty("--follow-y", ((ry - .5) * tileSize * .1).toFixed(1) + "px");
+    hovered.style.setProperty("--shine-x", (rx * 100).toFixed(0) + "%");
+    hovered.style.setProperty("--shine-y", (ry * 100).toFixed(0) + "%");
+  });
+  stage.addEventListener("pointerout", e => {
+    if (hovered && !hovered.contains(e.relatedTarget)) clearHover();
+  });
+  stage.addEventListener("pointerdown", e => {
+    if (e.isPrimary && e.button === 0 && !e.target.closest(".glass-controls"))
+      drag = {id:e.pointerId, x:e.clientX, y:e.clientY, scroll:scrollY, moved:false};
+  });
+  function finishDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.moved) suppressClickUntil = performance.now() + 250;
+    drag = null;
+  }
+  window.addEventListener("pointerup", finishDrag);
+  stage.addEventListener("pointercancel", finishDrag);
+  stage.addEventListener("lostpointercapture", finishDrag);
+  window.addEventListener("blur", () => { drag = null; clearHover(); });
+  stage.addEventListener("wheel", e => {
+    if (e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX))) return;
+    const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stageHeight : 1;
+    e.preventDefault();
+    window.scrollBy({top:(e.deltaX || e.deltaY) * units,behavior:"instant"});
+  }, {passive:false});
+  addEventListener("scroll", () => { clearHover(); queueDraw(); }, {passive:true});
+  motionQuery.addEventListener("change", () => { if (motionQuery.matches) spread = 1; queueDraw(); });
+  new ResizeObserver(layout).observe(hero);
+  updateSelection(homeIndex);
 
   const gallery = $("gallery-window");
   const galleryCards = records.map((record, i) => {
@@ -363,21 +287,21 @@
     original.hidden = !on;
     $("detail-zoom").setAttribute("aria-expanded", String(on));
     if (on) {
-      original.querySelector("img").src = window.recordImages[records[selected].id];
-      original.querySelector("img").alt = records[selected].title + "原图";
+      original.querySelector("img").src = window.recordImages[records[detailIndex].id];
+      original.querySelector("img").alt = records[detailIndex].title + "原图";
       original.scrollTop = 0;
       $("original-close").focus();
     } else if (dialog.open) $("detail-zoom").focus({ preventScroll: true });
   }
   function showDetail(i) {
-    if (selected !== wrap(i)) select(i);
-    const r = records[selected];
+    detailIndex = wrap(i);
+    const r = records[detailIndex];
     palette(dialog, r);
-    $("detail-count").textContent = "SX—" + number(selected) + " / " + n;
+    $("detail-count").textContent = "SX—" + number(detailIndex) + " / " + n;
     $("detail-category").textContent = category(r) + (r.series ? "  /  小程序界面" : "  /  摄影封面");
     $("detail-title").textContent = r.title;
     $("detail-description").textContent = r.description || "";
-    $("detail-face").replaceChildren(face(r, selected));
+    $("detail-face").replaceChildren(face(r, detailIndex));
     dialog.classList.remove("unpacked");
     void dialog.offsetWidth;
     dialog.classList.add("unpacked");
@@ -389,14 +313,14 @@
     dialog.showModal();
     document.body.classList.add("detail-open");
     showDetail(i);
-    foldHover();
+    clearHover();
     $("detail-close").textContent = opener.classList.contains("gallery-card") ? "← 返回画廊" : "← 返回唱片架";
     $("detail-close").focus({ preventScroll: true });
   }
   async function fileRecord() {
     if (filing || !dialog.open || !original.hidden) return;
     filing = true;
-    const i = selected, target = galleryCards[i];
+    const i = detailIndex, target = galleryCards[i];
     const vinyl = dialog.querySelector(".vinyl");
     const animations = [];
     let flight;
@@ -474,15 +398,14 @@
   $("detail-close").onclick = () => dialog.close();
   $("detail-zoom").onclick = () => zoom(true);
   $("original-close").onclick = () => zoom(false);
-  $("detail-prev").onclick = () => showDetail(selected - 1);
-  $("detail-next").onclick = () => showDetail(selected + 1);
+  $("detail-prev").onclick = () => showDetail(detailIndex - 1);
+  $("detail-next").onclick = () => showDetail(detailIndex + 1);
   dialog.addEventListener("close", () => {
     document.body.classList.remove("detail-open");
     dialog.classList.remove("unpacked");
-    const target = lastOpener?.classList.contains("record-sleeve") ? sleeves[selected] : lastOpener;
-    target?.focus({ preventScroll: true });
+    lastOpener?.focus({ preventScroll: true });
     queueGallery();
-    queueCarousel();
+    queueDraw();
   });
   dialog.addEventListener("keydown", e => {
     e.stopPropagation();
@@ -493,10 +416,9 @@
       else zoom(false);
     } else if (original.hidden && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
       e.preventDefault();
-      showDetail(selected + (e.key === "ArrowLeft" ? -1 : 1));
+      showDetail(detailIndex + (e.key === "ArrowLeft" ? -1 : 1));
     }
   });
-  select(homeIndex);
-  requestAnimationFrame(() => stage.classList.add("ready"));
+  layout();
   queueGallery();
 })();

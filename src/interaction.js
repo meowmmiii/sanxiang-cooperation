@@ -50,6 +50,7 @@
     current=Math.max(0,Math.min(scenes.length-1,index));
     scenes.forEach((s,i)=>s.classList.toggle("current",i===current));
     document.querySelector(".topbar").classList.toggle("over-dark",scenes[current].id === "vision");
+    document.querySelector(".topbar").classList.toggle("over-gallery", current === 0);
     const group=["overview","overview","platform","platform","business","partners","partners"][current];
     nav.forEach(a=>{if(a.hash==="#"+group)a.setAttribute("aria-current","location");else a.removeAttribute("aria-current");});
   }
@@ -69,33 +70,6 @@
     scenes[index].scrollIntoView({block:"start",behavior:instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   }
   document.addEventListener("recordfile",()=>go(scenes.indexOf(document.getElementById("market")),true));
-  const overview = scenes[0];
-  let wheelTotal = 0, wheelStamp = -Infinity, wheelTurned = false;
-  window.addEventListener("wheel", event => {
-    if (event.ctrlKey || event.shiftKey || event.deltaY <= 0 || Math.abs(event.deltaX) >= event.deltaY * .8 ||
-        document.querySelector("dialog[open]")) return;
-    const now = performance.now();
-    if (now - wheelStamp > 210) { wheelTotal = 0; wheelTurned = false; }
-    wheelStamp = now;
-    if (!wheelTurned && (current !== 0 || !overview.contains(event.target))) return;
-    event.preventDefault();
-    if (wheelTurned) return;
-    wheelTotal += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if (wheelTotal >= 24) { wheelTurned = true; go(1); }
-  }, {passive:false});
-  let touchStart = null;
-  overview.addEventListener("touchstart", event => {
-    const point = event.touches[0];
-    touchStart = current === 0 && event.touches.length === 1 ? {x:point.clientX, y:point.clientY} : null;
-  }, {passive:true});
-  overview.addEventListener("touchmove", event => {
-    if (!touchStart || event.touches.length !== 1) { touchStart = null; return; }
-    const point = event.touches[0], dx = Math.abs(point.clientX-touchStart.x), dy = touchStart.y-point.clientY;
-    if (dx > 12 && dx > Math.abs(dy)) { touchStart = null; return; }
-    if (dy < 5 || dy <= dx * 1.35) return;
-    if (event.cancelable) event.preventDefault();
-    if (dy >= 38) { touchStart = null; go(1); }
-  }, {passive:false});
   document.addEventListener("keydown", event => {
     if (current !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         document.querySelector("dialog[open]") || event.target.closest("input,textarea,select,[contenteditable=true]")) return;

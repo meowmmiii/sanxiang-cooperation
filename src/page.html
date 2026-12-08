@@ -16,17 +16,17 @@
     <nav class="mainnav" aria-label="主要章节"><a href="#overview">项目概览</a><a href="#platform">平台体验</a><a href="#business">商业模式</a><a href="#partners">合作伙伴</a></nav>
   </div></header>
   <main>
-    <section class="scene hero" id="overview" data-title="项目概览" aria-label="3D半透明唱片展示">
-      <div id="record-stage" class="record-stage" role="region" aria-label="3D半透明唱片展示，拖动卡片切换，使用左右方向键选择" tabindex="0">
-        <div id="record-shelf" class="record-shelf"></div>
-      </div>
-      <div class="wrap player" hidden>
-        <div class="transport">
-          <button class="round-arrow" id="record-prev" aria-label="上一张唱片">←</button>
-          <div class="selection" aria-live="polite" aria-atomic="true"><small id="record-category"></small><button id="record-open" title="打开当前封套"><span id="record-title"></span><i aria-hidden="true">↗</i></button></div>
-          <button class="round-arrow" id="record-next" aria-label="下一张唱片">→</button>
+    <section class="scene glass-exhibition" id="overview" data-title="项目概览" aria-label="项目封面画廊">
+      <div id="record-stage" class="glass-stage" role="region" aria-label="项目封面。滚轮前后浏览，左右方向键切换，回车查看。" tabindex="0">
+        <div id="record-shelf" class="glass-shelf"></div>
+        <div class="glass-controls">
+          <div class="glass-navigation" role="group" aria-label="浏览项目封面">
+            <button id="record-prev" type="button" aria-label="上一张封面">←</button>
+            <span id="record-count" aria-live="polite" aria-atomic="true"></span>
+            <button id="record-next" type="button" aria-label="下一张封面">→</button>
+          </div>
+          <a class="glass-skip" href="#market">目标市场 <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="record-index" id="record-index" role="group" aria-label="选择唱片编号"></div>
       </div>
     </section>
     <section class="scene light" id="market" data-title="目标市场" aria-labelledby="market-title"><div class="wrap panel">
