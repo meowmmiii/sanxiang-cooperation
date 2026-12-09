@@ -3,6 +3,18 @@ const path = require("node:path");
 
 const source = path.join(__dirname, "src");
 const output = path.join(__dirname, "dist");
+const finalDeck = path.join(__dirname, "presentation.html");
+
+if (fs.existsSync(finalDeck)) {
+  // presentation.html is the final self-contained deck. It wins over the modular
+  // template and needs nothing from src/, so CI builds stay independent of it.
+  fs.mkdirSync(output, { recursive: true });
+  fs.writeFileSync(path.join(output, "index.html"), fs.readFileSync(finalDeck, "utf8"));
+  fs.writeFileSync(path.join(output, ".nojekyll"), "");
+  console.log(`Built dist/index.html from presentation.html (${fs.statSync(finalDeck).size} bytes, self-contained).`);
+  return;
+}
+
 const read = (name) => fs.readFileSync(path.join(source, name), "utf8");
 
 function images(folder) {
@@ -27,15 +39,7 @@ const html = read("page.html")
 
 fs.mkdirSync(output, { recursive: true });
 fs.cpSync(path.join(source, "media"), path.join(output, "media"), { recursive: true });
-const finalDeck = path.join(__dirname, "presentation.html");
-if (fs.existsSync(finalDeck)) {
-  // presentation.html is the final self-contained deck; it wins over the modular template.
-  fs.writeFileSync(path.join(output, "index.html"), fs.readFileSync(finalDeck, "utf8"));
-  console.log(`Built dist/index.html from presentation.html (${fs.statSync(finalDeck).size} bytes, self-contained).`);
-} else {
-  fs.writeFileSync(path.join(output, "index.html"), html);
-  console.log(`Built dist/index.html (${fs.statSync(path.join(output, "index.html")).size} bytes) with external media assets.`);
-}
+fs.writeFileSync(path.join(output, "index.html"), html);
 fs.writeFileSync(path.join(output, ".nojekyll"), "");
 console.log(`Built dist/index.html (${fs.statSync(path.join(output, "index.html")).size} bytes) with external media assets.`);
 
