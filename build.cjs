@@ -12,6 +12,7 @@ if (fs.existsSync(finalDeck)) {
   // download a small HTML shell first, then load images on demand.
   const crypto = require("node:crypto");
   const mimeExt = { png: "png", jpeg: "jpg", webp: "webp" };
+  fs.rmSync(path.join(output, "media", "embedded"), { recursive: true, force: true, maxRetries: 6, retryDelay: 200 });
   const seen = new Map();
   let count = 0;
   const deck = fs.readFileSync(finalDeck, "utf8").replace(
