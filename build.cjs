@@ -8,10 +8,29 @@ const finalDeck = path.join(__dirname, "presentation.html");
 if (fs.existsSync(finalDeck)) {
   // presentation.html is the final self-contained deck. It wins over the modular
   // template and needs nothing from src/, so CI builds stay independent of it.
+  // Embedded base64 images are extracted into media/embedded/ so phones only
+  // download a small HTML shell first, then load images on demand.
+  const crypto = require("node:crypto");
+  const mimeExt = { png: "png", jpeg: "jpg", webp: "webp" };
+  const seen = new Map();
+  let count = 0;
+  const deck = fs.readFileSync(finalDeck, "utf8").replace(
+    /data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)/g,
+    (_, kind, data) => {
+      const hash = crypto.createHash("sha1").update(data).digest("hex").slice(0, 12);
+      if (seen.has(hash)) return seen.get(hash);
+      const name = `media/embedded/img-${String(++count).padStart(3, "0")}-${hash}.${mimeExt[kind]}`;
+      const target = path.join(output, name);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, Buffer.from(data, "base64"));
+      seen.set(hash, name);
+      return name;
+    }
+  );
   fs.mkdirSync(output, { recursive: true });
-  fs.writeFileSync(path.join(output, "index.html"), fs.readFileSync(finalDeck, "utf8"));
+  fs.writeFileSync(path.join(output, "index.html"), deck);
   fs.writeFileSync(path.join(output, ".nojekyll"), "");
-  console.log(`Built dist/index.html from presentation.html (${fs.statSync(finalDeck).size} bytes, self-contained).`);
+  console.log(`Built dist/index.html from presentation.html (${deck.length} bytes html, ${count} images extracted).`);
   return;
 }
 
