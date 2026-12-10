@@ -995,7 +995,7 @@ main[data-view="chapters"] > #position { min-height:100svh; display:grid; align-
     center top / 100% clamp(58px,7.3cqw,106px) repeat-y;
 }
 .position-banner {
-  position:relative; overflow:hidden; height:clamp(176px,20cqw,308px);
+  position:relative; overflow:hidden; height:clamp(150px,16cqw,250px);
   border-radius:0 0 10px 10px; background:var(--position-navy); color:#f9f8f1;
 }
 .position-labels {
@@ -1020,15 +1020,35 @@ main[data-view="chapters"] > #position { min-height:100svh; display:grid; align-
 }
 .position-banner h2 span { white-space:nowrap; }
 .position-columns {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
-  padding:clamp(28px,3.15cqw,52px) max(3%,calc(var(--corner-art-width) + 4px)) 0 5.3%;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:clamp(20px,2.4cqw,38px) max(3%,calc(var(--corner-art-width) + 4px)) 0 5.3%;
+}
+.position-edge {
+  margin:clamp(12px,1.4cqw,20px) max(3%,calc(var(--corner-art-width) + 4px)) 0 5.3%;
+  border-top:1px solid var(--position-rule); padding-top:clamp(12px,1.5cqw,22px);
+}
+.position-edge h3 { margin:0 0 clamp(10px,1.2cqw,18px); color:var(--position-navy); font-size:clamp(20px,2cqw,29px); font-weight:760; line-height:1.25; }
+.edge-grid { display:grid; gap:clamp(8px,1cqw,14px); }
+.edge-head, .edge-row { display:grid; grid-template-columns:clamp(74px,8cqw,130px) 1.25fr 1fr; gap:clamp(12px,1.6cqw,26px); align-items:start; }
+.edge-head span { font-size:clamp(12px,1cqw,15px); font-weight:700; color:#4d5a6d; }
+.edge-head span:nth-child(2) { color:var(--position-navy); }
+.edge-dim { color:var(--position-navy); font-weight:740; font-size:clamp(14px,1.15cqw,18px); line-height:1.6; }
+.edge-row p { margin:0; font-size:clamp(13px,1.1cqw,18px); line-height:1.6; color:#2c3648; }
+.edge-row.edu-highlight { background:#fdf3d0; border-inline-start:3px solid #d9a521; border-radius:0 6px 6px 0; padding:clamp(6px,.7cqw,10px) clamp(8px,.9cqw,12px); }
+@media (max-width:900px) {
+  .edge-head { display:none; }
+  .edge-head, .edge-row { grid-template-columns:1fr; gap:6px; }
+  .edge-row { padding-block:8px; border-top:1px dashed #2632461f; }
+  .edge-row p::before { font-weight:700; color:var(--position-navy); }
+  .edge-row p:first-of-type::before { content:"三向合作 · "; }
+  .edge-row p:last-of-type::before { content:"BOSS 直聘 · "; }
 }
 .position-column { min-width:0; padding-inline:clamp(16px,2.1cqw,34px); }
 .position-column:first-child { padding-inline-start:0; }
 .position-column:last-child { padding-inline-end:0; }
 .position-column + .position-column { border-inline-start:1px solid var(--position-rule); }
 .position-column h3 {
-  margin:0 0 clamp(18px,2.2cqw,32px); color:var(--position-navy);
+  margin:0 0 clamp(12px,1.6cqw,24px); color:var(--position-navy);
   font-size:clamp(20px,2cqw,29px); font-weight:760; line-height:1.25;
 }
 .position-copy { display:grid; gap:clamp(17px,1.8cqw,28px); }
@@ -1048,7 +1068,7 @@ main[data-view="chapters"] > #position { min-height:100svh; display:grid; align-
 .position-foot {
   display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:5px 18px;
   min-height:calc(var(--corner-art-width) * .25); align-content:center; align-items:center;
-  margin:clamp(19px,2.2cqw,38px) max(5.3%,var(--corner-art-width)) clamp(18px,2cqw,32px) 5.3%;
+  margin:clamp(12px,1.5cqw,24px) max(5.3%,var(--corner-art-width)) clamp(10px,1.2cqw,18px) 5.3%;
   color:#4d5a6d;
   font-size:clamp(11px,.94cqw,14px); line-height:1.55;
 }
@@ -1064,10 +1084,10 @@ main[data-view="chapters"] > #position { min-height:100svh; display:grid; align-
 }
 @media (min-width:901px) and (min-aspect-ratio:8/5) {
   #position {
-    padding-block:calc(var(--nav) + 6px) calc(var(--corner-art-width) * .28 + 8px);
+    padding-block:calc(var(--nav) + 6px) calc(var(--corner-art-width) * .16 + 4px);
   }
-  .position-banner { height:clamp(176px,min(20cqw,31svh),308px); }
-  .position-columns { padding-top:clamp(24px,2.4cqw,42px); }
+  .position-banner { height:clamp(150px,min(16cqw,26svh),250px); }
+  .position-columns { padding-top:clamp(18px,1.8cqw,30px); }
   .position-foot { min-height:30px; margin-block:clamp(12px,1.2cqw,20px); }
   .position-corner-art { transform:translateY(17%); }
 }
@@ -2220,15 +2240,16 @@ main[data-view="chapters"] > #vision { min-height:100svh; }
               <p><b>三向合作</b>提交培养方案、组织教学、跟进合作阶段</p>
               <p><svg class="position-bird bird-by-actions" viewBox="383 322 92 85" aria-hidden="true" focusable="false"><path fill="currentColor" d="M421.3 328.9Q422 328 422.9 328.2L425.1 328.8Q426 329 426.2 329.9L426.8 332.1Q427 333 427.2 333.0L427.8 333.0Q428 333 428.0 335.3L428.0 340.7Q428 343 427.5 343.5L426.5 344.5Q426 345 426.0 345.9L426.0 348.1Q426 349 426.2 349.2L426.8 349.8Q427 350 431.8 348.9L443.2 346.1Q448 345 448.0 344.8L448.0 344.2Q448 344 448.5 344.0L449.5 344.0Q450 344 450.0 343.8L450.0 343.2Q450 343 451.8 342.3L456.2 340.7Q458 340 458.2 339.5L458.8 338.5Q459 338 460.1 337.8L462.9 337.2Q464 337 464.0 336.8L464.0 336.2Q464 336 465.1 336.0L467.9 336.0Q469 336 469.2 336.2L469.8 336.8Q470 337 469.8 337.2L469.2 337.8Q469 338 469.0 339.1L469.0 341.9Q469 343 468.8 343.0L468.2 343.0Q468 343 468.0 344.1L468.0 346.9Q468 348 467.3 348.5L465.7 349.5Q465 350 464.8 350.9L464.2 353.1Q464 354 463.3 354.5L461.7 355.5Q461 356 460.5 357.1L459.5 359.9Q459 361 457.9 361.2L455.1 361.8Q454 362 453.3 363.1L451.7 365.9Q451 367 450.5 367.0L449.5 367.0Q449 367 448.5 367.5L447.5 368.5Q447 369 446.3 369.0L444.7 369.0Q444 369 443.5 369.5L442.5 370.5Q442 371 441.3 371.0L439.7 371.0Q439 371 437.9 372.1L435.1 374.9Q434 376 433.5 376.0L432.5 376.0Q432 376 431.5 376.5L430.5 377.5Q430 378 429.3 378.0L427.7 378.0Q427 378 425.6 378.2L422.4 378.8Q421 379 421.0 380.4L421.0 383.6Q421 385 421.5 385.2L422.5 385.8Q423 386 423.2 386.9L423.8 389.1Q424 390 425.1 391.1L427.9 393.9Q429 395 429.0 395.2L429.0 395.8Q429 396 427.9 396.0L425.1 396.0Q424 396 421.2 393.2L414.8 386.8Q412 384 411.5 384.0L410.5 384.0Q410 384 409.5 383.5L408.5 382.5Q408 382 408.0 381.5L408.0 380.5Q408 380 407.5 380.0L406.5 380.0Q406 380 405.5 379.5L404.5 378.5Q404 378 403.8 376.6L403.2 373.4Q403 372 402.5 371.5L401.5 370.5Q401 370 401.0 369.3L401.0 367.7Q401 367 400.8 367.0L400.2 367.0Q400 367 399.8 366.1L399.2 363.9Q399 363 398.5 362.8L397.5 362.2Q397 362 396.8 361.1L396.2 358.9Q396 358 395.5 357.8L394.5 357.2Q394 357 394.0 356.5L394.0 355.5Q394 355 393.5 354.5L392.5 353.5Q392 353 392.0 351.9L392.0 349.1Q392 348 392.7 347.8L394.3 347.2Q395 347 395.0 346.8L395.0 346.2Q395 346 395.5 346.0L396.5 346.0Q397 346 397.2 346.5L397.8 347.5Q398 348 398.9 348.0L401.1 348.0Q402 348 402.0 348.2L402.0 348.8Q402 349 402.9 348.8L405.1 348.2Q406 348 406.5 346.9L407.5 344.1Q408 343 408.2 343.0L408.8 343.0Q409 343 409.0 342.5L409.0 341.5Q409 341 409.7 340.5L411.3 339.5Q412 339 412.0 338.5L412.0 337.5Q412 337 413.1 335.9L415.9 333.1Q417 332 417.5 332.0L418.5 332.0Q419 332 419.7 331.1Z"/></svg><b>BOSS 直聘</b>匹配岗位、在线沟通、约面试</p>
             </div></section>
-            <section class="position-column"><h3>竞争点</h3><div class="position-copy">
-              <p><b>三向合作</b>机构跟进培养全程，学员评价沉淀为选课信用。</p>
-              <p><svg class="position-bird bird-by-feedback" viewBox="554 241 57 100" aria-hidden="true" focusable="false"><path fill="currentColor" d="M588.5 248.1Q589 246 589.7 246.0L591.3 246.0Q592 246 592.0 246.2L592.0 246.8Q592 247 593.1 247.5L595.9 248.5Q597 249 597.0 249.7L597.0 251.3Q597 252 597.2 252.0L597.8 252.0Q598 252 598.0 254.5L598.0 260.5Q598 263 598.2 263.0L598.8 263.0Q599 263 599.0 265.8L599.0 272.2Q599 275 598.8 275.0L598.2 275.0Q598 275 598.0 275.9L598.0 278.1Q598 279 597.8 279.0L597.2 279.0Q597 279 597.0 279.7L597.0 281.3Q597 282 596.8 282.0L596.2 282.0Q596 282 595.8 283.6L595.2 287.4Q595 289 594.3 289.5L592.7 290.5Q592 291 591.8 292.1L591.2 294.9Q591 296 591.2 296.0L591.8 296.0Q592 296 592.2 296.9L592.8 299.1Q593 300 593.7 300.0L595.3 300.0Q596 300 596.0 300.5L596.0 301.5Q596 302 596.5 302.5L597.5 303.5Q598 304 598.5 304.0L599.5 304.0Q600 304 600.9 304.9L603.1 307.1Q604 308 604.0 308.7L604.0 310.3Q604 311 603.1 311.2L600.9 311.8Q600 312 599.5 311.5L598.5 310.5Q598 310 598.0 309.5L598.0 308.5Q598 308 597.3 307.8L595.7 307.2Q595 307 594.8 306.3L594.2 304.7Q594 304 593.1 304.0L590.9 304.0Q590 304 589.8 304.2L589.2 304.8Q589 305 589.0 307.1L589.0 311.9Q589 314 588.8 314.0L588.2 314.0Q588 314 587.8 315.8L587.2 320.2Q587 322 585.6 323.4L582.4 326.6Q581 328 579.9 329.1L577.1 331.9Q576 333 574.4 333.0L570.6 333.0Q569 333 568.8 333.5L568.2 334.5Q568 335 567.1 335.0L564.9 335.0Q564 335 564.0 333.4L564.0 329.6Q564 328 564.2 328.0L564.8 328.0Q565 328 565.0 327.3L565.0 325.7Q565 325 565.2 325.0L565.8 325.0Q566 325 566.2 324.1L566.8 321.9Q567 321 567.2 321.0L567.8 321.0Q568 321 568.0 320.5L568.0 319.5Q568 319 567.8 319.0L567.2 319.0Q567 319 567.2 318.8L567.8 318.2Q568 318 567.8 317.3L567.2 315.7Q567 315 567.2 315.0L567.8 315.0Q568 315 568.0 314.1L568.0 311.9Q568 311 568.2 311.0L568.8 311.0Q569 311 568.8 309.2L568.2 304.8Q568 303 568.5 302.5L569.5 301.5Q570 301 570.0 300.3L570.0 298.7Q570 298 570.2 298.0L570.8 298.0Q571 298 571.0 296.9L571.0 294.1Q571 293 570.8 293.0L570.2 293.0Q570 293 570.0 292.5L570.0 291.5Q570 291 569.5 290.5L568.5 289.5Q568 289 568.0 287.9L568.0 285.1Q568 284 568.2 283.8L568.8 283.2Q569 283 570.1 283.0L572.9 283.0Q574 283 574.2 283.2L574.8 283.8Q575 284 575.5 281.5L576.5 275.5Q577 273 577.2 273.0L577.8 273.0Q578 273 578.0 272.5L578.0 271.5Q578 271 578.5 270.5L579.5 269.5Q580 269 580.5 267.2L581.5 262.8Q582 261 582.5 260.8L583.5 260.2Q584 260 584.0 259.3L584.0 257.7Q584 257 584.7 256.5L586.3 255.5Q587 255 587.5 252.9Z"/></svg><b>BOSS 直聘</b>撮合后由企业自行筛选与培养。</p>
-              <p class="edu-highlight"><b>三向合作</b>自带教务系统：课表、考勤、课时、合同、结课评价，都在平台内完成。</p>
-              <p><b>BOSS 直聘</b>没有教学管理，培养过程在平台之外。</p>
-              <p><b>三向合作</b>学习有记录，培养档案全程可跟进。</p>
-              <p><b>BOSS 直聘</b>只留下沟通与面试记录。</p>
-            </div></section>
-          </div>
+            </div>
+          <section class="position-edge" aria-label="竞争点">
+            <h3>竞争点</h3>
+            <div class="edge-grid">
+              <div class="edge-head"><span></span><span>三向合作</span><span>BOSS 直聘</span></div>
+              <div class="edge-row"><span class="edge-dim">培养全程</span><p>机构跟进培养全程，学员评价沉淀为选课信用。</p><p>撮合后由企业自行筛选与培养。</p></div>
+              <div class="edge-row edu-highlight"><span class="edge-dim">教务系统</span><p>自带教务系统：课表、考勤、课时、合同、结课评价，都在平台内完成。</p><p>没有教学管理，培养过程在平台之外。</p></div>
+              <div class="edge-row"><span class="edge-dim">学习档案</span><p>学习有记录，培养档案全程可跟进。</p><p>只留下沟通与面试记录。</p></div>
+            </div>
+          </section>
           <footer class="position-foot">
             <p>以 BOSS 直聘为参照，两种产品的区别，在于企业带着什么问题进来，接下来又和谁一起工作。</p>
             <a href="https://www.zhipin.com/web/common/protocol/feature-intro.html" target="_blank" rel="noopener noreferrer">参照资料 · BOSS 直聘官方功能介绍</a>
